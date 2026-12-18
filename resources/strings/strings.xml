@@ -1,0 +1,8 @@
+<resources>
+    <string id="AppName">AeroRun 255</string>
+    <string id="ThemeTitle">Tema Colore</string>
+    <string id="ThemeCyan">Electric Cyan (Scuro)</string>
+    <string id="ThemeEmber">Solar Ember (Scuro)</string>
+    <string id="ThemeDaylight">Daylight (Chiaro MIP)</string>
+    <string id="ShowSecondsTitle">Mostra Secondi</string>
+</resources>

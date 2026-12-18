@@ -1,0 +1,276 @@
+import Toybox.Activity;
+import Toybox.ActivityMonitor;
+import Toybox.Application;
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.System;
+import Toybox.Time;
+import Toybox.Time.Gregorian;
+import Toybox.UserProfile;
+import Toybox.WatchUi;
+
+class FR255WatchFaceView extends WatchUi.WatchFace {
+    private var _isSleeping as Boolean = false;
+    private var _themeIndex as Number = 0;
+    private var _showSeconds as Boolean = true;
+
+    // Exact 64-color MIP palette values (channels: 00, 55, AA, FF)
+    private var _bgColor as Number = Graphics.COLOR_BLACK;
+    private var _fgColor as Number = Graphics.COLOR_WHITE;
+    private var _mutedColor as Number = Graphics.COLOR_LT_GRAY;
+    private var _accentColor as Number = 0x00AAFF;
+    private var _trackColor as Number = Graphics.COLOR_DK_GRAY;
+    private var _runColor as Number = Graphics.COLOR_GREEN;
+    private var _heartColor as Number = Graphics.COLOR_RED;
+
+    private const WEEKLY_RUN_GOAL_KM = 20.0f;
+    private const DAYS_IT = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+
+    function initialize() {
+        WatchFace.initialize();
+        loadSettings();
+    }
+
+    function loadSettings() as Void {
+        var theme = Application.Properties.getValue("ColorTheme");
+        _themeIndex = (theme instanceof Number) ? (theme as Number) : 0;
+
+        var sec = Application.Properties.getValue("ShowSeconds");
+        _showSeconds = (sec instanceof Boolean) ? (sec as Boolean) : true;
+
+        applyTheme();
+    }
+
+    private function applyTheme() as Void {
+        if (_themeIndex == 1) {
+            // Solar Ember (64-color MIP safe)
+            _bgColor = Graphics.COLOR_BLACK;
+            _fgColor = Graphics.COLOR_WHITE;
+            _mutedColor = Graphics.COLOR_LT_GRAY;
+            _accentColor = 0xFF5500;
+            _trackColor = Graphics.COLOR_DK_GRAY;
+            _runColor = Graphics.COLOR_GREEN;
+            _heartColor = Graphics.COLOR_RED;
+        } else if (_themeIndex == 2) {
+            // Daylight MIP
+            _bgColor = Graphics.COLOR_WHITE;
+            _fgColor = Graphics.COLOR_BLACK;
+            _mutedColor = Graphics.COLOR_DK_GRAY;
+            _accentColor = 0x0055FF;
+            _trackColor = Graphics.COLOR_LT_GRAY;
+            _runColor = Graphics.COLOR_DK_GREEN;
+            _heartColor = Graphics.COLOR_RED;
+        } else {
+            // Electric Cyan (64-color MIP safe)
+            _bgColor = Graphics.COLOR_BLACK;
+            _fgColor = Graphics.COLOR_WHITE;
+            _mutedColor = Graphics.COLOR_LT_GRAY;
+            _accentColor = 0x00AAFF;
+            _trackColor = Graphics.COLOR_DK_GRAY;
+            _runColor = Graphics.COLOR_GREEN;
+            _heartColor = Graphics.COLOR_RED;
+        }
+    }
+
+    function onEnterSleep() as Void {
+        _isSleeping = true;
+        WatchUi.requestUpdate();
+    }
+
+    function onExitSleep() as Void {
+        _isSleeping = false;
+        WatchUi.requestUpdate();
+    }
+
+    function onUpdate(dc as Dc) as Void {
+        var width = dc.getWidth();
+        var height = dc.getHeight();
+        var cx = width / 2;
+        var cy = height / 2;
+        var clock = System.getClockTime();
+
+        // Low-power mode: only big white stacked time on black background
+        if (_isSleeping) {
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+            dc.clear();
+            drawStackedTime(dc, cx, cy, clock, Graphics.COLOR_WHITE, Graphics.COLOR_WHITE);
+            return;
+        }
+
+        dc.setColor(_bgColor, _bgColor);
+        dc.clear();
+
+        var info = ActivityMonitor.getInfo();
+        var steps = (info.steps != null) ? (info.steps as Number) : 0;
+        var stepGoal = (info.stepGoal != null && (info.stepGoal as Number) > 0) ? (info.stepGoal as Number) : 8000;
+        var stepRatio = clampRatio(steps.toFloat() / stepGoal.toFloat());
+
+        var weeklyRunKm = getWeeklyRunKm();
+        var runRatio = clampRatio(weeklyRunKm / WEEKLY_RUN_GOAL_KM);
+
+        // 1. Left progress bar (Steps) & Right progress bar (Weekly Run Km / 20km), flush with bezel
+        drawSideProgressBars(dc, cx, cy, (width / 2) - 4, stepRatio, runRatio, steps, weeklyRunKm);
+
+        // 2. Top Center: Pulsing Heart (1Hz in active mode) with HR inside
+        drawPulsingHeartHR(dc, cx, 32, clock.sec);
+
+        // 3. Center: Extra-Large Stacked Time (Hours on top, Minutes below)
+        drawStackedTime(dc, cx, cy, clock, _fgColor, _accentColor);
+
+        // 4. Bottom Center: Seconds + Date ("ven 18")
+        drawBottomSecondsAndDate(dc, cx, height, clock);
+    }
+
+    private function clampRatio(val as Float) as Float {
+        if (val < 0.0f) {
+            return 0.0f;
+        }
+        if (val > 1.0f) {
+            return 1.0f;
+        }
+        return val;
+    }
+
+    private function drawSideProgressBars(dc as Dc, cx as Number, cy as Number, radius as Number, stepRatio as Float, runRatio as Float, steps as Number, weeklyKm as Float) as Void {
+        dc.setPenWidth(8);
+
+        // Left arc: 152 deg to 208 deg (56 deg sweep, bottom to top)
+        dc.setColor(_trackColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 208, 152);
+
+        if (stepRatio > 0.01f) {
+            var stepSweep = (56.0f * stepRatio).toNumber();
+            dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
+            dc.drawArc(cx, cy, radius, Graphics.ARC_COUNTER_CLOCKWISE, 152, 152 + stepSweep);
+        }
+
+        // Right arc: 332 deg to 28 deg (56 deg sweep, bottom to top)
+        dc.setColor(_trackColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 28, 332);
+
+        if (runRatio > 0.01f) {
+            var runSweep = (56.0f * runRatio).toNumber();
+            dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
+            dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 28, 28 - runSweep);
+        }
+
+        // Compact side labels + icons below
+        var stepsText = (steps >= 1000) ? ((steps.toFloat() / 1000.0f).format("%.1f") + "k") : steps.toString();
+        dc.setColor(_mutedColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(30, cy - 12, Graphics.FONT_XTINY, stepsText, Graphics.TEXT_JUSTIFY_CENTER);
+        drawFootprintsIcon(dc, 30, cy + 12);
+
+        var kmText = weeklyKm.format("%.1f") + "km";
+        dc.setColor(_mutedColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawText((cx * 2) - 30, cy - 12, Graphics.FONT_XTINY, kmText, Graphics.TEXT_JUSTIFY_CENTER);
+        drawRunnerIcon(dc, (cx * 2) - 30, cy + 12);
+    }
+
+    private function drawFootprintsIcon(dc as Dc, ix as Number, iy as Number) as Void {
+        dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
+        // Left footprint
+        dc.fillEllipse(ix - 4, iy - 2, 2, 4);
+        dc.fillCircle(ix - 3, iy + 4, 2);
+        // Right footprint
+        dc.fillEllipse(ix + 4, iy + 1, 2, 4);
+        dc.fillCircle(ix + 3, iy + 7, 2);
+    }
+
+    private function drawRunnerIcon(dc as Dc, ix as Number, iy as Number) as Void {
+        dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        // Head
+        dc.fillCircle(ix + 2, iy - 6, 2);
+        // Torso
+        dc.drawLine(ix + 1, iy - 3, ix - 1, iy + 2);
+        // Arms
+        dc.drawLine(ix - 4, iy - 1, ix + 1, iy - 2);
+        dc.drawLine(ix + 1, iy - 2, ix + 5, iy);
+        // Front leg
+        dc.drawLine(ix - 1, iy + 2, ix + 3, iy + 4);
+        dc.drawLine(ix + 3, iy + 4, ix + 2, iy + 8);
+        // Rear leg
+        dc.drawLine(ix - 1, iy + 2, ix - 5, iy + 5);
+        dc.drawLine(ix - 5, iy + 5, ix - 7, iy + 7);
+    }
+
+    private function drawPulsingHeartHR(dc as Dc, cx as Number, hy as Number, sec as Number) as Void {
+        var hrText = "--";
+        var actInfo = Activity.getActivityInfo();
+        if (actInfo != null && actInfo.currentHeartRate != null) {
+            hrText = (actInfo.currentHeartRate as Number).toString();
+        }
+
+        // 1Hz pulse on even seconds (MIP updates 1/sec when active)
+        var pulse = (sec % 2 == 0) ? 2 : 0;
+        var w = 18 + pulse;
+        var h = 16 + pulse;
+
+        dc.setColor(_heartColor, Graphics.COLOR_TRANSPARENT);
+        var rLobe = w / 2;
+        dc.fillCircle(cx - (w / 2) + 2, hy - 3, rLobe);
+        dc.fillCircle(cx + (w / 2) - 2, hy - 3, rLobe);
+        var pts = [
+            [cx - w + 1, hy],
+            [cx + w - 1, hy],
+            [cx, hy + h]
+        ];
+        dc.fillPolygon(pts);
+
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, hy - 10, Graphics.FONT_XTINY, hrText, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    private function drawStackedTime(dc as Dc, cx as Number, cy as Number, clock as System.ClockTime, hourColor as Number, minColor as Number) as Void {
+        var hourStr = clock.hour.format("%02d");
+        var minStr = clock.min.format("%02d");
+        var digitOffset = 25;
+
+        // Minutes drawn first (digits separated) so hours overlap on top
+        dc.setColor(minColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx - digitOffset, cy - 18, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx + digitOffset, cy - 18, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
+
+        dc.setColor(hourColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx - digitOffset, cy - 92, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx + digitOffset, cy - 92, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    private function drawBottomSecondsAndDate(dc as Dc, cx as Number, height as Number, clock as System.ClockTime) as Void {
+        if (_showSeconds) {
+            dc.setColor(_fgColor, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, height - 48, Graphics.FONT_XTINY, clock.sec.format("%02d"), Graphics.TEXT_JUSTIFY_CENTER);
+        }
+
+        var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        var dayIdx = (now.day_of_week - 1) % 7;
+        var dateStr = Lang.format("$1$ $2$", [DAYS_IT[dayIdx], now.day.format("%d")]);
+
+        dc.setColor(_mutedColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, height - 30, Graphics.FONT_SMALL, dateStr, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    private function getWeeklyRunKm() as Float {
+        var totalMeters = 0.0f;
+        var nowMoment = Time.now();
+        var nowInfo = Gregorian.info(nowMoment, Time.FORMAT_SHORT);
+        var daysSinceMonday = (nowInfo.day_of_week + 5) % 7;
+        var secondsSinceMidnight = (nowInfo.hour * 3600) + (nowInfo.min * 60) + nowInfo.sec;
+        var mondayEpoch = nowMoment.value() - (daysSinceMonday * 86400) - secondsSinceMidnight;
+
+        var iter = UserProfile.getUserActivityHistory();
+        if (iter == null) {
+            return 0.0f;
+        }
+        var sample = iter.next();
+        while (sample != null) {
+            if (sample.startTime != null && sample.startTime.value() >= mondayEpoch) {
+                if (sample.type == Activity.SPORT_RUNNING && sample.distance != null) {
+                    totalMeters += (sample.distance as Float);
+                }
+            }
+            sample = iter.next();
+        }
+        return totalMeters / 1000.0f;
+    }
+}

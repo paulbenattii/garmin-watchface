@@ -1,0 +1,49 @@
+name: Build Garmin FR255 Watch Face
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare Developer Key
+        run: |
+          if [ -n "${{ secrets.DEVELOPER_KEY_BASE64 }}" ]; then
+            echo "${{ secrets.DEVELOPER_KEY_BASE64 }}" | base64 --decode > developer_key.der
+          else
+            openssl genrsa -out developer_key.pem 4096
+            openssl pkcs8 -topk8 -inform PEM -outform DER -in developer_key.pem -out developer_key.der -nocrypt
+          fi
+
+      - name: Build .prg for Forerunner 255 (USB sideload)
+        uses: blackshadev/garmin-connectiq-build-action@v9.3.0
+        with:
+          projectJungle: ./monkey.jungle
+          developerKey: ./developer_key.der
+          outputPath: out/AeroRun255.prg
+          device: fr255
+          typeCheck: '1'
+
+      - name: Export .iq package (Connect IQ)
+        uses: blackshadev/garmin-connectiq-build-action@v9.3.0
+        with:
+          projectJungle: ./monkey.jungle
+          developerKey: ./developer_key.der
+          outputPath: out/AeroRun255.iq
+          typeCheck: '1'
+          extraArgs: '-e'
+
+      - name: Upload Build Artifacts (.prg & .iq)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AeroRun255-build
+          path: |
+            out/*.prg
+            out/*.iq
