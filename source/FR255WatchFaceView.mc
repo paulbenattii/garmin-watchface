@@ -3,6 +3,7 @@ import Toybox.ActivityMonitor;
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -13,6 +14,8 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
     private var _isSleeping as Boolean = false;
     private var _themeIndex as Number = 0;
     private var _showSeconds as Boolean = true;
+    private var _showMotto as Boolean = true;
+    private var _mottoText as String = "STOP BEING MEDIOCRE";
 
     // Exact 64-color MIP palette values (channels: 00, 55, AA, FF)
     private var _bgColor as Number = Graphics.COLOR_BLACK;
@@ -20,7 +23,6 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
     private var _mutedColor as Number = Graphics.COLOR_LT_GRAY;
     private var _accentColor as Number = 0x00AAFF;
     private var _trackColor as Number = Graphics.COLOR_DK_GRAY;
-    private var _runColor as Number = Graphics.COLOR_GREEN;
     private var _heartColor as Number = Graphics.COLOR_RED;
 
     private const WEEKLY_RUN_GOAL_KM = 20.0f;
@@ -38,6 +40,16 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var sec = Application.Properties.getValue("ShowSeconds");
         _showSeconds = (sec instanceof Boolean) ? (sec as Boolean) : true;
 
+        var showMotto = Application.Properties.getValue("ShowMotto");
+        _showMotto = (showMotto instanceof Boolean) ? (showMotto as Boolean) : true;
+
+        var motto = Application.Properties.getValue("MottoText");
+        if (motto instanceof String && (motto as String).length() > 0) {
+            _mottoText = (motto as String).toUpper();
+        } else {
+            _mottoText = "STOP BEING MEDIOCRE";
+        }
+
         applyTheme();
     }
 
@@ -49,7 +61,6 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
             _mutedColor = Graphics.COLOR_LT_GRAY;
             _accentColor = 0xFF5500;
             _trackColor = Graphics.COLOR_DK_GRAY;
-            _runColor = Graphics.COLOR_GREEN;
             _heartColor = Graphics.COLOR_RED;
         } else if (_themeIndex == 2) {
             // Daylight MIP
@@ -58,7 +69,6 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
             _mutedColor = Graphics.COLOR_DK_GRAY;
             _accentColor = 0x0055FF;
             _trackColor = Graphics.COLOR_LT_GRAY;
-            _runColor = Graphics.COLOR_DK_GREEN;
             _heartColor = Graphics.COLOR_RED;
         } else {
             // Electric Cyan (64-color MIP safe)
@@ -67,7 +77,6 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
             _mutedColor = Graphics.COLOR_LT_GRAY;
             _accentColor = 0x00AAFF;
             _trackColor = Graphics.COLOR_DK_GRAY;
-            _runColor = Graphics.COLOR_GREEN;
             _heartColor = Graphics.COLOR_RED;
         }
     }
@@ -89,11 +98,12 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var cy = height / 2;
         var clock = System.getClockTime();
 
-        // Low-power mode: only big white stacked time on black background
+        // Low-power mode: big white stacked time + white date on black background
         if (_isSleeping) {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             dc.clear();
             drawStackedTime(dc, cx, cy, clock, Graphics.COLOR_WHITE, Graphics.COLOR_WHITE);
+            drawDateOnly(dc, cx, height, Graphics.COLOR_WHITE);
             return;
         }
 
@@ -111,13 +121,19 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         // 1. Left progress bar (Steps) & Right progress bar (Weekly Run Km / 20km), flush with bezel
         drawSideProgressBars(dc, cx, cy, (width / 2) - 4, stepRatio, runRatio, steps, weeklyRunKm);
 
-        // 2. Top Center: Pulsing Heart (1Hz in active mode) with HR inside
-        drawPulsingHeartHR(dc, cx, 32, clock.sec);
+        // 2. Optional curved motto along top arc
+        if (_showMotto && _mottoText.length() > 0) {
+            drawCurvedTopMotto(dc, cx, cy, (width / 2) - 12, _mottoText);
+        }
 
-        // 3. Center: Extra-Large Stacked Time (Hours on top, Minutes below)
+        // 3. Top Center: Pulsing Heart (1Hz in active mode) with HR inside
+        var heartY = _showMotto ? 40 : 32;
+        drawPulsingHeartHR(dc, cx, heartY, clock.sec);
+
+        // 4. Center: Extra-Large Stacked Time (Hours overlapping over Minutes)
         drawStackedTime(dc, cx, cy, clock, _fgColor, _accentColor);
 
-        // 4. Bottom Center: Seconds + Date ("ven 18")
+        // 5. Bottom Center: Small Seconds above Date ("ven 18")
         drawBottomSecondsAndDate(dc, cx, height, clock);
     }
 
@@ -129,6 +145,28 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
             return 1.0f;
         }
         return val;
+    }
+
+    private function drawCurvedTopMotto(dc as Dc, cx as Number, cy as Number, radius as Number, text as String) as Void {
+        var len = text.length();
+        if (len == 0) {
+            return;
+        }
+        var totalAngleDeg = 92.0f;
+        var stepDeg = (len > 1) ? (totalAngleDeg / (len - 1).toFloat()) : 0.0f;
+        var startDeg = 90.0f + (totalAngleDeg / 2.0f); // 90 deg is top center in standard math coords
+
+        dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < len; i++) {
+            var ch = text.substring(i, i + 1);
+            if (!ch.equals(" ")) {
+                var angleDeg = startDeg - (i.toFloat() * stepDeg);
+                var rad = Math.toRadians(angleDeg);
+                var x = cx + (radius.toFloat() * Math.cos(rad)).toNumber();
+                var y = cy - (radius.toFloat() * Math.sin(rad)).toNumber();
+                dc.drawText(x, y - 6, Graphics.FONT_XTINY, ch, Graphics.TEXT_JUSTIFY_CENTER);
+            }
+        }
     }
 
     private function drawSideProgressBars(dc as Dc, cx as Number, cy as Number, radius as Number, stepRatio as Float, runRatio as Float, steps as Number, weeklyKm as Float) as Void {
@@ -168,10 +206,8 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
 
     private function drawFootprintsIcon(dc as Dc, ix as Number, iy as Number) as Void {
         dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
-        // Left footprint
         dc.fillEllipse(ix - 4, iy - 2, 2, 4);
         dc.fillCircle(ix - 3, iy + 4, 2);
-        // Right footprint
         dc.fillEllipse(ix + 4, iy + 1, 2, 4);
         dc.fillCircle(ix + 3, iy + 7, 2);
     }
@@ -179,17 +215,12 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
     private function drawRunnerIcon(dc as Dc, ix as Number, iy as Number) as Void {
         dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
-        // Head
         dc.fillCircle(ix + 2, iy - 6, 2);
-        // Torso
         dc.drawLine(ix + 1, iy - 3, ix - 1, iy + 2);
-        // Arms
         dc.drawLine(ix - 4, iy - 1, ix + 1, iy - 2);
         dc.drawLine(ix + 1, iy - 2, ix + 5, iy);
-        // Front leg
         dc.drawLine(ix - 1, iy + 2, ix + 3, iy + 4);
         dc.drawLine(ix + 3, iy + 4, ix + 2, iy + 8);
-        // Rear leg
         dc.drawLine(ix - 1, iy + 2, ix - 5, iy + 5);
         dc.drawLine(ix - 5, iy + 5, ix - 7, iy + 7);
     }
@@ -201,7 +232,6 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
             hrText = (actInfo.currentHeartRate as Number).toString();
         }
 
-        // 1Hz pulse on even seconds (MIP updates 1/sec when active)
         var pulse = (sec % 2 == 0) ? 2 : 0;
         var w = 18 + pulse;
         var h = 16 + pulse;
@@ -226,7 +256,6 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var minStr = clock.min.format("%02d");
         var digitOffset = 25;
 
-        // Minutes drawn first (digits separated) so hours overlap on top
         dc.setColor(minColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx - digitOffset, cy - 18, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
         dc.drawText(cx + digitOffset, cy - 18, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
@@ -236,18 +265,22 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         dc.drawText(cx + digitOffset, cy - 92, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
     }
 
+    private function drawDateOnly(dc as Dc, cx as Number, height as Number, dateColor as Number) as Void {
+        var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        var dayIdx = (now.day_of_week - 1) % 7;
+        var dateStr = Lang.format("$1$ $2$", [DAYS_IT[dayIdx], now.day.format("%d")]);
+
+        dc.setColor(dateColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, height - 30, Graphics.FONT_SMALL, dateStr, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
     private function drawBottomSecondsAndDate(dc as Dc, cx as Number, height as Number, clock as System.ClockTime) as Void {
         if (_showSeconds) {
             dc.setColor(_fgColor, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, height - 48, Graphics.FONT_XTINY, clock.sec.format("%02d"), Graphics.TEXT_JUSTIFY_CENTER);
         }
 
-        var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        var dayIdx = (now.day_of_week - 1) % 7;
-        var dateStr = Lang.format("$1$ $2$", [DAYS_IT[dayIdx], now.day.format("%d")]);
-
-        dc.setColor(_mutedColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, height - 30, Graphics.FONT_SMALL, dateStr, Graphics.TEXT_JUSTIFY_CENTER);
+        drawDateOnly(dc, cx, height, _mutedColor);
     }
 
     private function getWeeklyRunKm() as Float {

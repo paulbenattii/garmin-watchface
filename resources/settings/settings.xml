@@ -2,6 +2,8 @@
     <properties>
         <property id="ColorTheme" type="number">0</property>
         <property id="ShowSeconds" type="boolean">true</property>
+        <property id="ShowMotto" type="boolean">true</property>
+        <property id="MottoText" type="string">STOP BEING MEDIOCRE</property>
     </properties>
 
     <settings>
@@ -14,6 +16,12 @@
         </setting>
         <setting propertyKey="@Properties.ShowSeconds" title="@Strings.ShowSecondsTitle">
             <settingConfig type="boolean"/>
+        </setting>
+        <setting propertyKey="@Properties.ShowMotto" title="@Strings.ShowMottoTitle">
+            <settingConfig type="boolean"/>
+        </setting>
+        <setting propertyKey="@Properties.MottoText" title="@Strings.MottoTextTitle">
+            <settingConfig type="alphaNumeric" maxLength="30"/>
         </setting>
     </settings>
 </resources>

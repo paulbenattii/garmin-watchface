@@ -5,4 +5,6 @@
     <string id="ThemeEmber">Solar Ember (Scuro)</string>
     <string id="ThemeDaylight">Daylight (Chiaro MIP)</string>
     <string id="ShowSecondsTitle">Mostra Secondi</string>
+    <string id="ShowMottoTitle">Mostra Frase in Alto</string>
+    <string id="MottoTextTitle">Frase Personalizzata</string>
 </resources>
