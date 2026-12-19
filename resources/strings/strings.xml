@@ -22,4 +22,6 @@
     <string id="Day4">Thu</string>
     <string id="Day5">Fri</string>
     <string id="Day6">Sat</string>
+    <string id="NightStartHourTitle">Night Screen From (hour, 0-23)</string>
+    <string id="NightEndHourTitle">Night Screen Until (hour, 0-23)</string>
 </resources>

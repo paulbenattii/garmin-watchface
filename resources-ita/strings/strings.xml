@@ -22,4 +22,6 @@
     <string id="Day4">gio</string>
     <string id="Day5">ven</string>
     <string id="Day6">sab</string>
+    <string id="NightStartHourTitle">Schermata Notte Dalle (ora, 0-23)</string>
+    <string id="NightEndHourTitle">Schermata Notte Fino Alle (ora, 0-23)</string>
 </resources>

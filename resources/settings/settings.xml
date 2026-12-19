@@ -5,6 +5,8 @@
         <property id="ShowMotto" type="boolean">true</property>
         <property id="MottoText" type="string">STOP BEING MEDIOCRE</property>
         <property id="WeeklyGoalKm" type="number">20</property>
+        <property id="NightStartHour" type="number">22</property>
+        <property id="NightEndHour" type="number">7</property>
     </properties>
 
     <settings>
@@ -33,6 +35,12 @@
         </setting>
         <setting propertyKey="@Properties.WeeklyGoalKm" title="@Strings.WeeklyGoalTitle">
             <settingConfig type="numeric" min="1" max="500"/>
+        </setting>
+        <setting propertyKey="@Properties.NightStartHour" title="@Strings.NightStartHourTitle">
+            <settingConfig type="numeric" min="0" max="23"/>
+        </setting>
+        <setting propertyKey="@Properties.NightEndHour" title="@Strings.NightEndHourTitle">
+            <settingConfig type="numeric" min="0" max="23"/>
         </setting>
     </settings>
 </resources>

@@ -17,6 +17,8 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
     private var _showMotto as Boolean = true;
     private var _mottoText as String = "STOP BEING MEDIOCRE";
     private var _weeklyGoalKm as Number = 20;
+    private var _nightStart as Number = 22;
+    private var _nightEnd as Number = 7;
 
     // Exact 64-color MIP palette values (channels: 00, 55, AA, FF)
     private var _bgColor as Number = Graphics.COLOR_BLACK;
@@ -30,6 +32,14 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
     private const MAX_MOTTO_ARC_DEG = 112.0f;
     private const MOTTO_STRIP_HEIGHT = 90;
     private const BAR_SWEEP_DEG = 56;
+
+    // The largest built-in font is enlarged: the time is drawn on a small tile, then scaled up
+    private const TIME_SCALE = 1.4f;
+    private const TIME_TILE_W = 104;
+    private const TIME_TILE_H = 110;
+    private const TIME_OFFSET_Y = 6;
+    private var _timeTile as Graphics.BufferedBitmapReference?;
+    private var _timeKey as String = "";
 
     // Accent colors, all from the 64-color MIP palette. 0-4: dark themes, 5-9: light themes.
     private const ACCENTS = [
@@ -70,7 +80,26 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var goal = Application.Properties.getValue("WeeklyGoalKm");
         _weeklyGoalKm = (goal instanceof Number && (goal as Number) > 0) ? (goal as Number) : DEFAULT_WEEKLY_GOAL_KM;
 
+        _nightStart = readHour("NightStartHour", 22);
+        _nightEnd = readHour("NightEndHour", 7);
+
         applyTheme();
+    }
+
+    private function readHour(key as String, fallback as Number) as Number {
+        var value = Application.Properties.getValue(key);
+        if (value instanceof Number && (value as Number) >= 0 && (value as Number) <= 23) {
+            return value as Number;
+        }
+        return fallback;
+    }
+
+    // True from the start hour up to the end hour, also across midnight. Equal hours turn it off.
+    private function isNight(hour as Number) as Boolean {
+        if (_nightStart <= _nightEnd) {
+            return hour >= _nightStart && hour < _nightEnd;
+        }
+        return hour >= _nightStart || hour < _nightEnd;
     }
 
     private function applyTheme() as Void {
@@ -104,11 +133,11 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var cy = height / 2;
         var clock = System.getClockTime();
 
-        // Low-power mode: big white stacked time + white date on black background
-        if (_isSleeping) {
+        // At night, while not being looked at: only white time and date on black
+        if (_isSleeping && isNight(clock.hour)) {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             dc.clear();
-            drawStackedTime(dc, cx, cy, clock, Graphics.COLOR_WHITE, Graphics.COLOR_WHITE);
+            drawTime(dc, cx, cy, clock, Graphics.COLOR_WHITE, Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
             drawDateOnly(dc, cx, height, Graphics.COLOR_WHITE);
             return;
         }
@@ -124,22 +153,22 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var weeklyRunKm = getWeeklyRunKm();
         var runRatio = clampRatio(weeklyRunKm / _weeklyGoalKm.toFloat());
 
-        // 1. Left progress bar (Steps) & Right progress bar (Weekly Run Km / goal), flush with bezel
-        drawSideProgressBars(dc, cx, cy, (width / 2) - 4, stepRatio, runRatio, steps, weeklyRunKm);
-
-        // 2. Optional curved motto along top arc
+        // 1. Optional curved motto along top arc
         if (_showMotto && _mottoText.length() > 0) {
             drawMotto(dc, cx, cy);
         }
 
-        // 3. Top Center: Pulsing Heart (1Hz in active mode) with HR inside
+        // 2. Extra-large stacked time (hours overlapping minutes). Its opaque tile goes below the rest
+        drawTime(dc, cx, cy, clock, _fgColor, _accentColor, _bgColor);
+
+        // 3. Left progress bar (Steps) & Right progress bar (Weekly Run Km / goal), flush with bezel
+        drawSideProgressBars(dc, cx, cy, (width / 2) - 4, stepRatio, runRatio, steps, weeklyRunKm);
+
+        // 4. Heart with HR inside, pulsing while the watch is being looked at
         var heartY = _showMotto ? 40 : 32;
         drawPulsingHeartHR(dc, cx, heartY, clock.sec);
 
-        // 4. Center: Extra-Large Stacked Time (Hours overlapping over Minutes)
-        drawStackedTime(dc, cx, cy, clock, _fgColor, _accentColor);
-
-        // 5. Bottom Center: Small Seconds above Date ("ven 18")
+        // 5. Small seconds above the date. Hidden in low power, where the screen updates once a minute
         drawBottomSecondsAndDate(dc, cx, height, clock);
     }
 
@@ -293,6 +322,34 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         dc.drawText(cx, hy - 10, Graphics.FONT_XTINY, hrText, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
+    private function drawTime(dc as Dc, cx as Number, cy as Number, clock as System.ClockTime, hourColor as Number, minColor as Number, bgColor as Number) as Void {
+        var key = Lang.format("$1$:$2$:$3$:$4$:$5$", [clock.hour, clock.min, hourColor, minColor, bgColor]);
+        var tile = (_timeTile != null) ? (_timeTile as Graphics.BufferedBitmapReference).get() : null;
+        if (tile == null || !key.equals(_timeKey)) {
+            if (tile == null) {
+                var ref = Graphics.createBufferedBitmap({:width => TIME_TILE_W, :height => TIME_TILE_H});
+                _timeTile = ref;
+                tile = ref.get();
+            }
+            if (tile == null) {
+                drawStackedTime(dc, cx, cy, clock, hourColor, minColor);
+                return;
+            }
+            var tdc = (tile as Graphics.BufferedBitmap).getDc();
+            tdc.setColor(bgColor, bgColor);
+            tdc.clear();
+            drawStackedTime(tdc, TIME_TILE_W / 2, TIME_TILE_H / 2, clock, hourColor, minColor);
+            _timeKey = key;
+        }
+        var t = new Graphics.AffineTransform();
+        t.scale(TIME_SCALE, TIME_SCALE);
+        dc.drawBitmap2(
+            cx - (TIME_TILE_W * TIME_SCALE / 2.0f), cy + TIME_OFFSET_Y - (TIME_TILE_H * TIME_SCALE / 2.0f),
+            tile as Graphics.BufferedBitmap,
+            {:transform => t, :filterMode => Graphics.FILTER_MODE_BILINEAR}
+        );
+    }
+
     private function drawStackedTime(dc as Dc, cx as Number, cy as Number, clock as System.ClockTime, hourColor as Number, minColor as Number) as Void {
         var hourStr = clock.hour.format("%02d");
         var minStr = clock.min.format("%02d");
@@ -332,7 +389,7 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
     }
 
     private function drawBottomSecondsAndDate(dc as Dc, cx as Number, height as Number, clock as System.ClockTime) as Void {
-        if (_showSeconds) {
+        if (_showSeconds && !_isSleeping) {
             dc.setColor(_fgColor, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, height - 48, Graphics.FONT_XTINY, clock.sec.format("%02d"), Graphics.TEXT_JUSTIFY_CENTER);
         }
