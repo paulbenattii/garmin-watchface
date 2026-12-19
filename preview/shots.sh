@@ -12,7 +12,11 @@ for v in "$@"; do IFS=: read -r name src theme motto <<<"$v"
   sed -i 's#var steps = .*#var steps = 7400; var demoGoal = 10000;#; s#var stepRatio = .*#var stepRatio = clampRatio(steps.toFloat() / demoGoal.toFloat());#; s#var weeklyRunKm = getWeeklyRunKm();#var weeklyRunKm = 12.4f;#' source/FR255WatchFaceView.mc
   # Demo values so that every element is visible
   sed -i 's#clock.hour.format#(10).format#; s#clock.min.format#(8).format#; s#var hrText = "--";#var hrText = "62";#' source/FR255WatchFaceView.mc
-  [[ $name == sleep* ]] && sed -i 's#if (_isSleeping) {#if (true) {#' source/FR255WatchFaceView.mc
+  # Force low power at a given hour, keeping the real night rule
+  [[ $name == night* ]] && sed -i 's#_isSleeping && isNight(clock.hour)#isNight(22)#' source/FR255WatchFaceView.mc
+  [[ $name == dawn* ]] && sed -i 's#_isSleeping && isNight(clock.hour)#isNight(6)#' source/FR255WatchFaceView.mc
+  [[ $name == day* ]] && sed -i 's#_isSleeping && isNight(clock.hour)#isNight(21)#; s#!_isSleeping#false#' source/FR255WatchFaceView.mc
+  [[ $name == wide* ]] && sed -i 's#(10).format#(20).format#; s#(8).format#(48).format#' source/FR255WatchFaceView.mc
   # Comparison variant: transparent letters without smoothing
   [[ $name == point* ]] && sed -i 's#ldc.setColor(_accentColor, _bgColor)#ldc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT)#; s#:width => w + 2, :height => h$#:width => w + 2, :height => h, :alphaBlending => Graphics.ALPHA_BLENDING_FULL#; s#FILTER_MODE_BILINEAR#FILTER_MODE_POINT#' source/FR255WatchFaceView.mc
   [[ $name == ita* ]] && cp resources-ita/strings/strings.xml resources/strings/strings.xml
