@@ -185,18 +185,13 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
             var w = dc.getTextWidthInPixels(ch, font);
             if (w > 0 && !ch.equals(" ")) {
                 var letter = Graphics.createBufferedBitmap({
-                    :width => w + 2, :height => h,
-                    :alphaBlending => Graphics.ALPHA_BLENDING_FULL
+                    :width => w + 2, :height => h
                 }).get() as Graphics.BufferedBitmap?;
                 if (letter != null) {
                     var ldc = letter.getDc();
-                    // Transparent pixels carry the accent color, so smoothing leaves no dark fringe
-                    ldc.setBlendMode(Graphics.BLEND_MODE_NO_BLEND);
-                    ldc.setFill(Graphics.createColor(
-                        0, (_accentColor >> 16) & 0xFF, (_accentColor >> 8) & 0xFF, _accentColor & 0xFF));
-                    ldc.fillRectangle(0, 0, w + 2, h);
-                    ldc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
-                    ldc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
+                    // Opaque letter background: smoothing then blends with the theme, not with black
+                    ldc.setColor(_accentColor, _bgColor);
+                    ldc.clear();
                     ldc.drawText(1, 0, font, ch, Graphics.TEXT_JUSTIFY_LEFT);
 
                     // Clockwise angle from 12 o'clock to the center of this letter

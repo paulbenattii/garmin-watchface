@@ -23,6 +23,8 @@ jobs:
             args: 'long:new:0:NEVER_GIVE_UP_KEEP_RUNNING_NOW short:new:5:JUST_RUN'
           - id: g6
             args: 'sleep:new:0 ita:new:0'
+          - id: g7
+            args: 'point0:new:0 point5:new:5'
     steps:
       - uses: actions/checkout@v4
         with: { path: new }

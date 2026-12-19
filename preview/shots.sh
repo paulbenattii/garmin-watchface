@@ -13,6 +13,8 @@ for v in "$@"; do IFS=: read -r name src theme motto <<<"$v"
   # Demo values so that every element is visible
   sed -i 's#clock.hour.format#(10).format#; s#clock.min.format#(8).format#; s#var hrText = "--";#var hrText = "62";#' source/FR255WatchFaceView.mc
   [[ $name == sleep* ]] && sed -i 's#if (_isSleeping) {#if (true) {#' source/FR255WatchFaceView.mc
+  # Comparison variant: transparent letters without smoothing
+  [[ $name == point* ]] && sed -i 's#ldc.setColor(_accentColor, _bgColor)#ldc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT)#; s#:width => w + 2, :height => h$#:width => w + 2, :height => h, :alphaBlending => Graphics.ALPHA_BLENDING_FULL#; s#FILTER_MODE_BILINEAR#FILTER_MODE_POINT#' source/FR255WatchFaceView.mc
   [[ $name == ita* ]] && cp resources-ita/strings/strings.xml resources/strings/strings.xml
   monkeyc -f monkey.jungle -d fr255 -o /tmp/$name.prg -y /tmp/k.der -l 1 2>&1 | tee /work/shots/$name.log
   # A fresh simulator per variant: a second app pushed to a running one is not shown
