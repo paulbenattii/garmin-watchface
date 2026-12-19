@@ -16,6 +16,7 @@ for v in "$@"; do IFS=: read -r name src theme motto <<<"$v"
   [[ $name == night* ]] && sed -i 's#_isSleeping && isNight(clock.hour)#isNight(22)#' source/FR255WatchFaceView.mc
   [[ $name == dawn* ]] && sed -i 's#_isSleeping && isNight(clock.hour)#isNight(6)#' source/FR255WatchFaceView.mc
   [[ $name == day* ]] && sed -i 's#_isSleeping && isNight(clock.hour)#isNight(21)#; s#!_isSleeping#false#' source/FR255WatchFaceView.mc
+  [[ $name == seven* ]] && sed -i 's#(10).format#(17).format#; s#(8).format#(11).format#' source/FR255WatchFaceView.mc
   [[ $name == wide* ]] && sed -i 's#(10).format#(20).format#; s#(8).format#(48).format#' source/FR255WatchFaceView.mc
   # Comparison variant: transparent letters without smoothing
   [[ $name == point* ]] && sed -i 's#ldc.setColor(_accentColor, _bgColor)#ldc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT)#; s#:width => w + 2, :height => h$#:width => w + 2, :height => h, :alphaBlending => Graphics.ALPHA_BLENDING_FULL#; s#FILTER_MODE_BILINEAR#FILTER_MODE_POINT#' source/FR255WatchFaceView.mc

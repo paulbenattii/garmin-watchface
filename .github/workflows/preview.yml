@@ -26,7 +26,7 @@ jobs:
           - id: g7
             args: 'real0:new:0 ita:new:0'
           - id: g8
-            args: 'long:new:0:NEVER_GIVE_UP_KEEP_RUNNING_NOW'
+            args: 'long:new:0:NEVER_GIVE_UP_KEEP_RUNNING_NOW seven:new:0'
     steps:
       - uses: actions/checkout@v4
         with: { path: new }
