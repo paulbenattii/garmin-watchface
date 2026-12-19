@@ -353,30 +353,30 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
     private function drawStackedTime(dc as Dc, cx as Number, cy as Number, clock as System.ClockTime, hourColor as Number, minColor as Number) as Void {
         var hourStr = clock.hour.format("%02d");
         var minStr = clock.min.format("%02d");
-        var digitOffset = 25;
 
-        // Hours are drawn last, overlapping the top of the minutes by about 6 px
-
+        // Hours are drawn last, overlapping the top of the minutes
         dc.setColor(minColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - digitOffset, cy - 30, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(cx + digitOffset, cy - 30, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
+        drawDigitPair(dc, cx, cy - 30, minStr);
 
         if (hourColor == minColor) {
-            // Same color (low-power mode): a black outline keeps the overlapping digits readable
+            // Same color (night screen): a black outline keeps the overlapping digits readable
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
             for (var dx = -2; dx <= 2; dx += 2) {
                 for (var dy = -2; dy <= 2; dy += 2) {
-                    drawHours(dc, cx + dx, cy + dy, hourStr, digitOffset);
+                    drawDigitPair(dc, cx + dx, cy - 80 + dy, hourStr);
                 }
             }
         }
         dc.setColor(hourColor, Graphics.COLOR_TRANSPARENT);
-        drawHours(dc, cx, cy, hourStr, digitOffset);
+        drawDigitPair(dc, cx, cy - 80, hourStr);
     }
 
-    private function drawHours(dc as Dc, cx as Number, cy as Number, hourStr as String, digitOffset as Number) as Void {
-        dc.drawText(cx - digitOffset, cy - 80, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(cx + digitOffset, cy - 80, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
+    private function drawDigitPair(dc as Dc, cx as Number, y as Number, text as String) as Void {
+        var first = text.substring(0, 1) as String;
+        // A leading 1 has empty space on its right, so the pair is set tighter
+        var offset = first.equals("1") ? 20 : 22;
+        dc.drawText(cx - offset, y, Graphics.FONT_NUMBER_THAI_HOT, first, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx + offset, y, Graphics.FONT_NUMBER_THAI_HOT, text.substring(1, 2) as String, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     private function drawDateOnly(dc as Dc, cx as Number, height as Number, dateColor as Number) as Void {
