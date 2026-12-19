@@ -16,6 +16,8 @@ for v in "$@"; do IFS=: read -r name src theme motto <<<"$v"
   # Comparison variant: transparent letters without smoothing
   [[ $name == point* ]] && sed -i 's#ldc.setColor(_accentColor, _bgColor)#ldc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT)#; s#:width => w + 2, :height => h$#:width => w + 2, :height => h, :alphaBlending => Graphics.ALPHA_BLENDING_FULL#; s#FILTER_MODE_BILINEAR#FILTER_MODE_POINT#' source/FR255WatchFaceView.mc
   [[ $name == ita* ]] && cp resources-ita/strings/strings.xml resources/strings/strings.xml
+  # "real" variants run the untouched app code
+  [[ $name == real* ]] && cp /work/new/source/*.mc source/
   monkeyc -f monkey.jungle -d fr255 -o /tmp/$name.prg -y /tmp/k.der -l 1 2>&1 | tee /work/shots/$name.log
   # A fresh simulator per variant: a second app pushed to a running one is not shown
   pkill -f simulator; rm -rf /tmp/com.garmin.connectiq; sleep 1
