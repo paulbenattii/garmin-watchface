@@ -27,9 +27,23 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
     private var _heartColor as Number = Graphics.COLOR_RED;
 
     private const DEFAULT_WEEKLY_GOAL_KM = 20;
-    private const MAX_MOTTO_STEP_DEG = 5.1f;
-    private const MAX_MOTTO_ARC_DEG = 116.0f;
-    private const DAYS_IT = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+    private const MAX_MOTTO_ARC_DEG = 112.0f;
+    private const MOTTO_STRIP_HEIGHT = 90;
+    private const BAR_SWEEP_DEG = 56;
+
+    // Accent colors, all from the 64-color MIP palette. 0-4: dark themes, 5-9: light themes.
+    private const ACCENTS = [
+        0x00AAFF, 0xFF5500, 0x55FF00, 0xFF55FF, 0xFFFF00,
+        0x0055FF, 0xFF5500, 0x005500, 0x5500AA, 0xAA0055
+    ];
+
+    // Motto pre-rendered once per settings change (rotating letters is expensive)
+    private var _mottoStrip as Graphics.BufferedBitmapReference?;
+    // Localized through resources (English by default, Italian in resources-ita)
+    private const DAY_IDS = [
+        Rez.Strings.Day0, Rez.Strings.Day1, Rez.Strings.Day2, Rez.Strings.Day3,
+        Rez.Strings.Day4, Rez.Strings.Day5, Rez.Strings.Day6
+    ];
 
     function initialize() {
         WatchFace.initialize();
@@ -60,31 +74,17 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
     }
 
     private function applyTheme() as Void {
-        if (_themeIndex == 1) {
-            // Solar Ember (64-color MIP safe)
-            _bgColor = Graphics.COLOR_BLACK;
-            _fgColor = Graphics.COLOR_WHITE;
-            _mutedColor = Graphics.COLOR_LT_GRAY;
-            _accentColor = 0xFF5500;
-            _trackColor = Graphics.COLOR_DK_GRAY;
-            _heartColor = Graphics.COLOR_RED;
-        } else if (_themeIndex == 2) {
-            // Daylight MIP
-            _bgColor = Graphics.COLOR_WHITE;
-            _fgColor = Graphics.COLOR_BLACK;
-            _mutedColor = Graphics.COLOR_DK_GRAY;
-            _accentColor = 0x0055FF;
-            _trackColor = Graphics.COLOR_LT_GRAY;
-            _heartColor = Graphics.COLOR_RED;
-        } else {
-            // Electric Cyan (64-color MIP safe)
-            _bgColor = Graphics.COLOR_BLACK;
-            _fgColor = Graphics.COLOR_WHITE;
-            _mutedColor = Graphics.COLOR_LT_GRAY;
-            _accentColor = 0x00AAFF;
-            _trackColor = Graphics.COLOR_DK_GRAY;
-            _heartColor = Graphics.COLOR_RED;
+        if (_themeIndex < 0 || _themeIndex >= ACCENTS.size()) {
+            _themeIndex = 0;
         }
+        var light = _themeIndex >= 5;
+        _bgColor = light ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
+        _fgColor = light ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE;
+        _mutedColor = light ? Graphics.COLOR_DK_GRAY : Graphics.COLOR_LT_GRAY;
+        _trackColor = light ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_DK_GRAY;
+        _heartColor = Graphics.COLOR_RED;
+        _accentColor = ACCENTS[_themeIndex];
+        _mottoStrip = null;
     }
 
     function onEnterSleep() as Void {
@@ -129,7 +129,7 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
 
         // 2. Optional curved motto along top arc
         if (_showMotto && _mottoText.length() > 0) {
-            drawCurvedTopMotto(dc, cx, cy, (width / 2) - 12, _mottoText);
+            drawMotto(dc, cx, cy);
         }
 
         // 3. Top Center: Pulsing Heart (1Hz in active mode) with HR inside
@@ -153,29 +153,60 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         return val;
     }
 
-    private function drawCurvedTopMotto(dc as Dc, cx as Number, cy as Number, radius as Number, text as String) as Void {
-        var len = text.length();
-        if (len == 0) {
-            return;
-        }
-        // Constant letter spacing, tightened only when a long phrase would reach the side bars
-        var stepDeg = MAX_MOTTO_STEP_DEG;
-        if (len > 1 && stepDeg * (len - 1) > MAX_MOTTO_ARC_DEG) {
-            stepDeg = MAX_MOTTO_ARC_DEG / (len - 1).toFloat();
-        }
-        var totalAngleDeg = stepDeg * (len - 1);
-        var startDeg = 90.0f + (totalAngleDeg / 2.0f); // 90 deg is top center in standard math coords
-
-        dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
-        for (var i = 0; i < len; i++) {
-            var ch = text.substring(i, i + 1);
-            if (!ch.equals(" ")) {
-                var angleDeg = startDeg - (i.toFloat() * stepDeg);
-                var rad = Math.toRadians(angleDeg);
-                var x = cx + (radius.toFloat() * Math.cos(rad)).toNumber();
-                var y = cy - (radius.toFloat() * Math.sin(rad)).toNumber();
-                dc.drawText(x, y - 6, Graphics.FONT_XTINY, ch, Graphics.TEXT_JUSTIFY_CENTER);
+    private function drawMotto(dc as Dc, cx as Number, cy as Number) as Void {
+        var strip = (_mottoStrip != null) ? (_mottoStrip as Graphics.BufferedBitmapReference).get() : null;
+        if (strip == null) {
+            var ref = Graphics.createBufferedBitmap({:width => cx * 2, :height => MOTTO_STRIP_HEIGHT});
+            _mottoStrip = ref;
+            strip = ref.get();
+            if (strip == null) {
+                return;
             }
+            renderMotto((strip as Graphics.BufferedBitmap).getDc(), cx, cy, _mottoText);
+        }
+        dc.drawBitmap(0, 0, strip as Graphics.BufferedBitmap);
+    }
+
+    // Draws each letter rotated, so that its baseline follows the bezel
+    private function renderMotto(dc as Dc, cx as Number, cy as Number, text as String) as Void {
+        dc.setColor(_bgColor, _bgColor);
+        dc.clear();
+
+        var font = Graphics.FONT_XTINY;
+        var h = dc.getFontHeight(font);
+        var radius = cy.toFloat() - (h / 2.0f);
+        var totalWidth = dc.getTextWidthInPixels(text, font).toFloat();
+        var arcDeg = Math.toDegrees(totalWidth / radius);
+        var scale = (arcDeg > MAX_MOTTO_ARC_DEG) ? (MAX_MOTTO_ARC_DEG / arcDeg) : 1.0f;
+
+        var pos = -totalWidth / 2.0f;
+        for (var i = 0; i < text.length(); i++) {
+            var ch = text.substring(i, i + 1) as String;
+            var w = dc.getTextWidthInPixels(ch, font);
+            if (w > 0 && !ch.equals(" ")) {
+                var letter = Graphics.createBufferedBitmap({
+                    :width => w + 2, :height => h
+                }).get() as Graphics.BufferedBitmap?;
+                if (letter != null) {
+                    var ldc = letter.getDc();
+                    // Opaque letter background: smoothing then blends with the theme, not with black
+                    ldc.setColor(_accentColor, _bgColor);
+                    ldc.clear();
+                    ldc.drawText(1, 0, font, ch, Graphics.TEXT_JUSTIFY_LEFT);
+
+                    // Clockwise angle from 12 o'clock to the center of this letter
+                    var a = (pos + (w / 2.0f)) * scale / radius;
+                    var t = new Graphics.AffineTransform();
+                    t.rotate(a);
+                    t.scale(scale, scale);
+                    t.translate(-(w + 2) / 2.0f, -h / 2.0f);
+                    dc.drawBitmap2(
+                        cx + (radius * Math.sin(a)), cy - (radius * Math.cos(a)), letter,
+                        {:transform => t, :filterMode => Graphics.FILTER_MODE_BILINEAR}
+                    );
+                }
+            }
+            pos += w;
         }
     }
 
@@ -187,32 +218,32 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 208, 152);
 
         // A zero sweep would make drawArc draw a full circle
-        var stepSweep = (56.0f * stepRatio).toNumber();
+        var stepSweep = (BAR_SWEEP_DEG * stepRatio).toNumber();
         if (stepSweep > 0) {
             dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(cx, cy, radius, Graphics.ARC_COUNTER_CLOCKWISE, 152, 152 + stepSweep);
+            dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 208, 208 - stepSweep);
         }
 
         // Right arc: 332 deg to 28 deg (56 deg sweep, bottom to top)
         dc.setColor(_trackColor, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 28, 332);
 
-        var runSweep = (56.0f * runRatio).toNumber();
+        var runSweep = (BAR_SWEEP_DEG * runRatio).toNumber();
         if (runSweep > 0) {
             dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 28, 28 - runSweep);
+            dc.drawArc(cx, cy, radius, Graphics.ARC_COUNTER_CLOCKWISE, 332, (332 + runSweep) % 360);
         }
 
         // Compact side labels + icons below
         var stepsText = (steps >= 1000) ? ((steps.toFloat() / 1000.0f).format("%.1f") + "k") : steps.toString();
         dc.setColor(_mutedColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(30, cy - 12, Graphics.FONT_XTINY, stepsText, Graphics.TEXT_JUSTIFY_CENTER);
-        drawFootprintsIcon(dc, 30, cy + 12);
+        dc.drawText(34, cy - 14, Graphics.FONT_XTINY, stepsText, Graphics.TEXT_JUSTIFY_CENTER);
+        drawFootprintsIcon(dc, 34, cy + 14);
 
         var kmText = weeklyKm.format("%.1f") + "km";
         dc.setColor(_mutedColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText((cx * 2) - 30, cy - 12, Graphics.FONT_XTINY, kmText, Graphics.TEXT_JUSTIFY_CENTER);
-        drawRunnerIcon(dc, (cx * 2) - 30, cy + 12);
+        dc.drawText((cx * 2) - 34, cy - 14, Graphics.FONT_XTINY, kmText, Graphics.TEXT_JUSTIFY_CENTER);
+        drawRunnerIcon(dc, (cx * 2) - 34, cy + 14);
     }
 
     private function drawFootprintsIcon(dc as Dc, ix as Number, iy as Number) as Void {
@@ -267,19 +298,34 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var minStr = clock.min.format("%02d");
         var digitOffset = 25;
 
-        dc.setColor(minColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - digitOffset, cy - 18, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(cx + digitOffset, cy - 18, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
+        // Hours are drawn last, overlapping the top of the minutes by about 6 px
 
+        dc.setColor(minColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx - digitOffset, cy - 30, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx + digitOffset, cy - 30, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
+
+        if (hourColor == minColor) {
+            // Same color (low-power mode): a black outline keeps the overlapping digits readable
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+            for (var dx = -2; dx <= 2; dx += 2) {
+                for (var dy = -2; dy <= 2; dy += 2) {
+                    drawHours(dc, cx + dx, cy + dy, hourStr, digitOffset);
+                }
+            }
+        }
         dc.setColor(hourColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - digitOffset, cy - 92, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(cx + digitOffset, cy - 92, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
+        drawHours(dc, cx, cy, hourStr, digitOffset);
+    }
+
+    private function drawHours(dc as Dc, cx as Number, cy as Number, hourStr as String, digitOffset as Number) as Void {
+        dc.drawText(cx - digitOffset, cy - 80, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx + digitOffset, cy - 80, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     private function drawDateOnly(dc as Dc, cx as Number, height as Number, dateColor as Number) as Void {
         var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
         var dayIdx = (now.day_of_week - 1) % 7;
-        var dateStr = Lang.format("$1$ $2$", [DAYS_IT[dayIdx], now.day.format("%d")]);
+        var dateStr = Lang.format("$1$ $2$", [WatchUi.loadResource(DAY_IDS[dayIdx]) as String, now.day.format("%d")]);
 
         dc.setColor(dateColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, height - 30, Graphics.FONT_SMALL, dateStr, Graphics.TEXT_JUSTIFY_CENTER);

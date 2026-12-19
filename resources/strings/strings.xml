@@ -1,11 +1,25 @@
 <resources>
     <string id="AppName">Motivational Benner</string>
-    <string id="ThemeTitle">Tema Colore</string>
-    <string id="ThemeCyan">Electric Cyan (Scuro)</string>
-    <string id="ThemeEmber">Solar Ember (Scuro)</string>
-    <string id="ThemeDaylight">Daylight (Chiaro MIP)</string>
-    <string id="ShowSecondsTitle">Mostra Secondi</string>
-    <string id="ShowMottoTitle">Mostra Frase in Alto</string>
-    <string id="MottoTextTitle">Frase Personalizzata</string>
-    <string id="WeeklyGoalTitle">Obiettivo Corsa Settimanale (km)</string>
+    <string id="ThemeTitle">Color Theme</string>
+    <string id="ThemeCyan">Dark - Cyan</string>
+    <string id="ThemeOrange">Dark - Orange</string>
+    <string id="ThemeGreen">Dark - Green</string>
+    <string id="ThemePink">Dark - Pink</string>
+    <string id="ThemeYellow">Dark - Yellow</string>
+    <string id="ThemeLightBlue">Light - Blue</string>
+    <string id="ThemeLightOrange">Light - Orange</string>
+    <string id="ThemeLightGreen">Light - Green</string>
+    <string id="ThemeLightPurple">Light - Purple</string>
+    <string id="ThemeLightRed">Light - Burgundy</string>
+    <string id="ShowSecondsTitle">Show Seconds</string>
+    <string id="ShowMottoTitle">Show Phrase at Top</string>
+    <string id="MottoTextTitle">Custom Phrase</string>
+    <string id="WeeklyGoalTitle">Weekly Running Goal (km)</string>
+    <string id="Day0">Sun</string>
+    <string id="Day1">Mon</string>
+    <string id="Day2">Tue</string>
+    <string id="Day3">Wed</string>
+    <string id="Day4">Thu</string>
+    <string id="Day5">Fri</string>
+    <string id="Day6">Sat</string>
 </resources>
