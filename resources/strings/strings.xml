@@ -1,9 +1,16 @@
 <resources>
     <string id="AppName">Motivational Benner</string>
     <string id="ThemeTitle">Tema Colore</string>
-    <string id="ThemeCyan">Electric Cyan (Scuro)</string>
-    <string id="ThemeEmber">Solar Ember (Scuro)</string>
-    <string id="ThemeDaylight">Daylight (Chiaro MIP)</string>
+    <string id="ThemeCyan">Scuro - Ciano</string>
+    <string id="ThemeOrange">Scuro - Arancione</string>
+    <string id="ThemeGreen">Scuro - Verde</string>
+    <string id="ThemePink">Scuro - Rosa</string>
+    <string id="ThemeYellow">Scuro - Giallo</string>
+    <string id="ThemeLightBlue">Chiaro - Blu</string>
+    <string id="ThemeLightOrange">Chiaro - Arancione</string>
+    <string id="ThemeLightGreen">Chiaro - Verde</string>
+    <string id="ThemeLightPurple">Chiaro - Viola</string>
+    <string id="ThemeLightRed">Chiaro - Bordeaux</string>
     <string id="ShowSecondsTitle">Mostra Secondi</string>
     <string id="ShowMottoTitle">Mostra Frase in Alto</string>
     <string id="MottoTextTitle">Frase Personalizzata</string>

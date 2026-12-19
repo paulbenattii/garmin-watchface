@@ -11,8 +11,15 @@
         <setting propertyKey="@Properties.ColorTheme" title="@Strings.ThemeTitle">
             <settingConfig type="list">
                 <listEntry value="0">@Strings.ThemeCyan</listEntry>
-                <listEntry value="1">@Strings.ThemeEmber</listEntry>
-                <listEntry value="2">@Strings.ThemeDaylight</listEntry>
+                <listEntry value="1">@Strings.ThemeOrange</listEntry>
+                <listEntry value="2">@Strings.ThemeGreen</listEntry>
+                <listEntry value="3">@Strings.ThemePink</listEntry>
+                <listEntry value="4">@Strings.ThemeYellow</listEntry>
+                <listEntry value="5">@Strings.ThemeLightBlue</listEntry>
+                <listEntry value="6">@Strings.ThemeLightOrange</listEntry>
+                <listEntry value="7">@Strings.ThemeLightGreen</listEntry>
+                <listEntry value="8">@Strings.ThemeLightPurple</listEntry>
+                <listEntry value="9">@Strings.ThemeLightRed</listEntry>
             </settingConfig>
         </setting>
         <setting propertyKey="@Properties.ShowSeconds" title="@Strings.ShowSecondsTitle">
