@@ -39,7 +39,11 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
 
     // Motto pre-rendered once per settings change (rotating letters is expensive)
     private var _mottoStrip as Graphics.BufferedBitmapReference?;
-    private const DAYS_IT = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+    // Localized through resources (English by default, Italian in resources-ita)
+    private const DAY_IDS = [
+        Rez.Strings.Day0, Rez.Strings.Day1, Rez.Strings.Day2, Rez.Strings.Day3,
+        Rez.Strings.Day4, Rez.Strings.Day5, Rez.Strings.Day6
+    ];
 
     function initialize() {
         WatchFace.initialize();
@@ -233,13 +237,13 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         // Compact side labels + icons below
         var stepsText = (steps >= 1000) ? ((steps.toFloat() / 1000.0f).format("%.1f") + "k") : steps.toString();
         dc.setColor(_mutedColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(30, cy - 12, Graphics.FONT_XTINY, stepsText, Graphics.TEXT_JUSTIFY_CENTER);
-        drawFootprintsIcon(dc, 30, cy + 12);
+        dc.drawText(34, cy - 14, Graphics.FONT_XTINY, stepsText, Graphics.TEXT_JUSTIFY_CENTER);
+        drawFootprintsIcon(dc, 34, cy + 14);
 
         var kmText = weeklyKm.format("%.1f") + "km";
         dc.setColor(_mutedColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText((cx * 2) - 30, cy - 12, Graphics.FONT_XTINY, kmText, Graphics.TEXT_JUSTIFY_CENTER);
-        drawRunnerIcon(dc, (cx * 2) - 30, cy + 12);
+        dc.drawText((cx * 2) - 34, cy - 14, Graphics.FONT_XTINY, kmText, Graphics.TEXT_JUSTIFY_CENTER);
+        drawRunnerIcon(dc, (cx * 2) - 34, cy + 14);
     }
 
     private function drawFootprintsIcon(dc as Dc, ix as Number, iy as Number) as Void {
@@ -294,19 +298,21 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var minStr = clock.min.format("%02d");
         var digitOffset = 25;
 
+        // Hours are drawn last, overlapping the top of the minutes by about 6 px
+
         dc.setColor(minColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - digitOffset, cy - 18, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(cx + digitOffset, cy - 18, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx - digitOffset, cy - 30, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx + digitOffset, cy - 30, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
 
         dc.setColor(hourColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - digitOffset, cy - 92, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(cx + digitOffset, cy - 92, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx - digitOffset, cy - 80, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx + digitOffset, cy - 80, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     private function drawDateOnly(dc as Dc, cx as Number, height as Number, dateColor as Number) as Void {
         var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
         var dayIdx = (now.day_of_week - 1) % 7;
-        var dateStr = Lang.format("$1$ $2$", [DAYS_IT[dayIdx], now.day.format("%d")]);
+        var dateStr = Lang.format("$1$ $2$", [WatchUi.loadResource(DAY_IDS[dayIdx]) as String, now.day.format("%d")]);
 
         dc.setColor(dateColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, height - 30, Graphics.FONT_SMALL, dateStr, Graphics.TEXT_JUSTIFY_CENTER);
