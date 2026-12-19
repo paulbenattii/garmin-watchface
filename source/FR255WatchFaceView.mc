@@ -16,6 +16,7 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
     private var _showSeconds as Boolean = true;
     private var _showMotto as Boolean = true;
     private var _mottoText as String = "STOP BEING MEDIOCRE";
+    private var _weeklyGoalKm as Number = 20;
 
     // Exact 64-color MIP palette values (channels: 00, 55, AA, FF)
     private var _bgColor as Number = Graphics.COLOR_BLACK;
@@ -25,7 +26,9 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
     private var _trackColor as Number = Graphics.COLOR_DK_GRAY;
     private var _heartColor as Number = Graphics.COLOR_RED;
 
-    private const WEEKLY_RUN_GOAL_KM = 20.0f;
+    private const DEFAULT_WEEKLY_GOAL_KM = 20;
+    private const MAX_MOTTO_STEP_DEG = 5.1f;
+    private const MAX_MOTTO_ARC_DEG = 116.0f;
     private const DAYS_IT = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
 
     function initialize() {
@@ -49,6 +52,9 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         } else {
             _mottoText = "STOP BEING MEDIOCRE";
         }
+
+        var goal = Application.Properties.getValue("WeeklyGoalKm");
+        _weeklyGoalKm = (goal instanceof Number && (goal as Number) > 0) ? (goal as Number) : DEFAULT_WEEKLY_GOAL_KM;
 
         applyTheme();
     }
@@ -116,9 +122,9 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var stepRatio = clampRatio(steps.toFloat() / stepGoal.toFloat());
 
         var weeklyRunKm = getWeeklyRunKm();
-        var runRatio = clampRatio(weeklyRunKm / WEEKLY_RUN_GOAL_KM);
+        var runRatio = clampRatio(weeklyRunKm / _weeklyGoalKm.toFloat());
 
-        // 1. Left progress bar (Steps) & Right progress bar (Weekly Run Km / 20km), flush with bezel
+        // 1. Left progress bar (Steps) & Right progress bar (Weekly Run Km / goal), flush with bezel
         drawSideProgressBars(dc, cx, cy, (width / 2) - 4, stepRatio, runRatio, steps, weeklyRunKm);
 
         // 2. Optional curved motto along top arc
@@ -152,8 +158,12 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         if (len == 0) {
             return;
         }
-        var totalAngleDeg = 92.0f;
-        var stepDeg = (len > 1) ? (totalAngleDeg / (len - 1).toFloat()) : 0.0f;
+        // Constant letter spacing, tightened only when a long phrase would reach the side bars
+        var stepDeg = MAX_MOTTO_STEP_DEG;
+        if (len > 1 && stepDeg * (len - 1) > MAX_MOTTO_ARC_DEG) {
+            stepDeg = MAX_MOTTO_ARC_DEG / (len - 1).toFloat();
+        }
+        var totalAngleDeg = stepDeg * (len - 1);
         var startDeg = 90.0f + (totalAngleDeg / 2.0f); // 90 deg is top center in standard math coords
 
         dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
@@ -176,8 +186,9 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         dc.setColor(_trackColor, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 208, 152);
 
-        if (stepRatio > 0.01f) {
-            var stepSweep = (56.0f * stepRatio).toNumber();
+        // A zero sweep would make drawArc draw a full circle
+        var stepSweep = (56.0f * stepRatio).toNumber();
+        if (stepSweep > 0) {
             dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
             dc.drawArc(cx, cy, radius, Graphics.ARC_COUNTER_CLOCKWISE, 152, 152 + stepSweep);
         }
@@ -186,8 +197,8 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         dc.setColor(_trackColor, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 28, 332);
 
-        if (runRatio > 0.01f) {
-            var runSweep = (56.0f * runRatio).toNumber();
+        var runSweep = (56.0f * runRatio).toNumber();
+        if (runSweep > 0) {
             dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
             dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 28, 28 - runSweep);
         }

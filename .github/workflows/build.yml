@@ -18,8 +18,8 @@ jobs:
           if [ -n "${{ secrets.DEVELOPER_KEY_BASE64 }}" ]; then
             echo "${{ secrets.DEVELOPER_KEY_BASE64 }}" | base64 --decode > developer_key.der
           else
-            openssl genrsa -out developer_key.pem 4096
-            openssl pkcs8 -topk8 -inform PEM -outform DER -in developer_key.pem -out developer_key.der -nocrypt
+            echo "::error::Secret DEVELOPER_KEY_BASE64 is missing: builds must use the permanent signing key."
+            exit 1
           fi
 
       - name: Build .prg for Forerunner 255 (USB sideload)

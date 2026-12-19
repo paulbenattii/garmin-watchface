@@ -4,6 +4,7 @@
         <property id="ShowSeconds" type="boolean">true</property>
         <property id="ShowMotto" type="boolean">true</property>
         <property id="MottoText" type="string">STOP BEING MEDIOCRE</property>
+        <property id="WeeklyGoalKm" type="number">20</property>
     </properties>
 
     <settings>
@@ -22,6 +23,9 @@
         </setting>
         <setting propertyKey="@Properties.MottoText" title="@Strings.MottoTextTitle">
             <settingConfig type="alphaNumeric" maxLength="30"/>
+        </setting>
+        <setting propertyKey="@Properties.WeeklyGoalKm" title="@Strings.WeeklyGoalTitle">
+            <settingConfig type="numeric" min="1" max="500"/>
         </setting>
     </settings>
 </resources>
