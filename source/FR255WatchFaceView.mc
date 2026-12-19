@@ -190,8 +190,13 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
                 }).get() as Graphics.BufferedBitmap?;
                 if (letter != null) {
                     var ldc = letter.getDc();
+                    // Transparent pixels carry the accent color, so smoothing leaves no dark fringe
+                    ldc.setBlendMode(Graphics.BLEND_MODE_NO_BLEND);
+                    ldc.setFill(Graphics.createColor(
+                        0, (_accentColor >> 16) & 0xFF, (_accentColor >> 8) & 0xFF, _accentColor & 0xFF));
+                    ldc.fillRectangle(0, 0, w + 2, h);
+                    ldc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
                     ldc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
-                    ldc.clear();
                     ldc.drawText(1, 0, font, ch, Graphics.TEXT_JUSTIFY_LEFT);
 
                     // Clockwise angle from 12 o'clock to the center of this letter
@@ -304,7 +309,20 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         dc.drawText(cx - digitOffset, cy - 30, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
         dc.drawText(cx + digitOffset, cy - 30, Graphics.FONT_NUMBER_THAI_HOT, minStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
 
+        if (hourColor == minColor) {
+            // Same color (low-power mode): a black outline keeps the overlapping digits readable
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+            for (var dx = -2; dx <= 2; dx += 2) {
+                for (var dy = -2; dy <= 2; dy += 2) {
+                    drawHours(dc, cx + dx, cy + dy, hourStr, digitOffset);
+                }
+            }
+        }
         dc.setColor(hourColor, Graphics.COLOR_TRANSPARENT);
+        drawHours(dc, cx, cy, hourStr, digitOffset);
+    }
+
+    private function drawHours(dc as Dc, cx as Number, cy as Number, hourStr as String, digitOffset as Number) as Void {
         dc.drawText(cx - digitOffset, cy - 80, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(0, 1), Graphics.TEXT_JUSTIFY_CENTER);
         dc.drawText(cx + digitOffset, cy - 80, Graphics.FONT_NUMBER_THAI_HOT, hourStr.substring(1, 2), Graphics.TEXT_JUSTIFY_CENTER);
     }
