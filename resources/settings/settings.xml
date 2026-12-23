@@ -7,6 +7,7 @@
         <property id="WeeklyGoalKm" type="number">20</property>
         <property id="NightStartHour" type="number">22</property>
         <property id="NightEndHour" type="number">7</property>
+        <property id="AlarmTime" type="string"></property>
     </properties>
 
     <settings>
@@ -41,6 +42,9 @@
         </setting>
         <setting propertyKey="@Properties.NightEndHour" title="@Strings.NightEndHourTitle">
             <settingConfig type="numeric" min="0" max="23"/>
+        </setting>
+        <setting propertyKey="@Properties.AlarmTime" title="@Strings.AlarmTimeTitle">
+            <settingConfig type="alphaNumeric" maxLength="5"/>
         </setting>
     </settings>
 </resources>

@@ -24,4 +24,8 @@
     <string id="Day6">sab</string>
     <string id="NightStartHourTitle">Schermata Notte Dalle (ora, 0-23)</string>
     <string id="NightEndHourTitle">Schermata Notte Fino Alle (ora, 0-23)</string>
+    <string id="AlarmsNone">Nessuna sveglia</string>
+    <string id="AlarmsOne">1 sveglia</string>
+    <string id="AlarmsMany">$1$ sveglie</string>
+    <string id="AlarmTimeTitle">Ora Sveglia nella Schermata Notte (es. 07:00)</string>
 </resources>
