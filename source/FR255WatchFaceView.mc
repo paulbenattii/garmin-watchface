@@ -137,13 +137,13 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var cy = height / 2;
         var clock = System.getClockTime();
 
-        // At night, while not being looked at: only white date, time and alarms on black
+        // At night, while not being looked at: only white alarms, time and date on black
         if (_isSleeping && isNight(clock.hour)) {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             dc.clear();
             drawTime(dc, cx, cy, clock, Graphics.COLOR_WHITE, Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-            drawAlarms(dc, cx, height, Graphics.COLOR_WHITE);
-            drawDateOnly(dc, cx, 30, Graphics.COLOR_WHITE);
+            drawAlarms(dc, cx, 36, Graphics.COLOR_WHITE);
+            drawDateOnly(dc, cx, height - 30, Graphics.COLOR_WHITE);
             return;
         }
 
@@ -393,10 +393,10 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         dc.drawText(cx, y, Graphics.FONT_SMALL, dateStr, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    // Alarm clock icon and alarm time (or number of alarms), below the time.
+    // Alarm clock icon and alarm time (or number of alarms), above the time.
     // Connect IQ only exposes how many alarms are set, not their time: the time comes from the
     // app settings, and is shown only while at least one alarm is on.
-    private function drawAlarms(dc as Dc, cx as Number, height as Number, color as Number) as Void {
+    private function drawAlarms(dc as Dc, cx as Number, y as Number, color as Number) as Void {
         var count = System.getDeviceSettings().alarmCount;
         var text;
         if (count == 0) {
@@ -410,7 +410,6 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         }
 
         var font = Graphics.FONT_XTINY;
-        var y = height - 44;
         var iconW = 16;
         var gap = 4;
         var left = cx - ((iconW + gap + dc.getTextWidthInPixels(text, font)) / 2);
