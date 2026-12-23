@@ -20,7 +20,9 @@ jobs:
           - id: g4
             args: 't8:new:8 t9:new:9'
           - id: g5
-            args: 'night:new:0 dawn:new:5'
+            args: 'night_it:new:0 night_alarm_it:new:0'
+          - id: g9
+            args: 'night_many_it:new:0 dawn:new:5'
           - id: g6
             args: 'day:new:0 wide:new:5'
           - id: g7

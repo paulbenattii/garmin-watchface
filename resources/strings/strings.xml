@@ -24,4 +24,8 @@
     <string id="Day6">Sat</string>
     <string id="NightStartHourTitle">Night Screen From (hour, 0-23)</string>
     <string id="NightEndHourTitle">Night Screen Until (hour, 0-23)</string>
+    <string id="AlarmsNone">No alarms</string>
+    <string id="AlarmsOne">1 alarm</string>
+    <string id="AlarmsMany">$1$ alarms</string>
+    <string id="AlarmTimeTitle">Alarm Time on Night Screen (e.g. 07:00)</string>
 </resources>

@@ -19,6 +19,7 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
     private var _weeklyGoalKm as Number = 20;
     private var _nightStart as Number = 22;
     private var _nightEnd as Number = 7;
+    private var _alarmTime as String = "";
 
     // Exact 64-color MIP palette values (channels: 00, 55, AA, FF)
     private var _bgColor as Number = Graphics.COLOR_BLACK;
@@ -83,6 +84,9 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         _nightStart = readHour("NightStartHour", 22);
         _nightEnd = readHour("NightEndHour", 7);
 
+        var alarm = Application.Properties.getValue("AlarmTime");
+        _alarmTime = (alarm instanceof String) ? (alarm as String) : "";
+
         applyTheme();
     }
 
@@ -133,11 +137,12 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var cy = height / 2;
         var clock = System.getClockTime();
 
-        // At night, while not being looked at: only white time and date on black
+        // At night, while not being looked at: only white time, alarms and date on black
         if (_isSleeping && isNight(clock.hour)) {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             dc.clear();
             drawTime(dc, cx, cy, clock, Graphics.COLOR_WHITE, Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+            drawAlarms(dc, cx, height, Graphics.COLOR_WHITE);
             drawDateOnly(dc, cx, height, Graphics.COLOR_WHITE);
             return;
         }
@@ -386,6 +391,44 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
 
         dc.setColor(dateColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, height - 30, Graphics.FONT_SMALL, dateStr, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    // Alarm clock icon and number of alarms, in the row used by the seconds during the day.
+    // Connect IQ only exposes how many alarms are set, not their time: the time comes from the
+    // app settings, and is shown only while at least one alarm is on.
+    private function drawAlarms(dc as Dc, cx as Number, height as Number, color as Number) as Void {
+        var count = System.getDeviceSettings().alarmCount;
+        var text;
+        if (count == 0) {
+            text = WatchUi.loadResource(Rez.Strings.AlarmsNone) as String;
+        } else if (_alarmTime.length() > 0) {
+            text = _alarmTime;
+        } else if (count == 1) {
+            text = WatchUi.loadResource(Rez.Strings.AlarmsOne) as String;
+        } else {
+            text = Lang.format(WatchUi.loadResource(Rez.Strings.AlarmsMany) as String, [count]);
+        }
+
+        var font = Graphics.FONT_XTINY;
+        var y = height - 48;
+        var iconW = 16;
+        var gap = 4;
+        var left = cx - ((iconW + gap + dc.getTextWidthInPixels(text, font)) / 2);
+        var ix = left + (iconW / 2);
+        var iy = y + (dc.getFontHeight(font) / 2) + 1;
+
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(left + iconW + gap, y, font, text, Graphics.TEXT_JUSTIFY_LEFT);
+
+        dc.setPenWidth(2);
+        dc.drawCircle(ix, iy, 6);
+        // Bells
+        dc.drawLine(ix - 7, iy - 5, ix - 4, iy - 8);
+        dc.drawLine(ix + 7, iy - 5, ix + 4, iy - 8);
+        // Hands
+        dc.setPenWidth(1);
+        dc.drawLine(ix, iy - 3, ix, iy);
+        dc.drawLine(ix, iy, ix + 3, iy);
     }
 
     private function drawBottomSecondsAndDate(dc as Dc, cx as Number, height as Number, clock as System.ClockTime) as Void {
