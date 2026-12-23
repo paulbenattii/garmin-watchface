@@ -137,13 +137,13 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var cy = height / 2;
         var clock = System.getClockTime();
 
-        // At night, while not being looked at: only white time, alarms and date on black
+        // At night, while not being looked at: only white date, time and alarms on black
         if (_isSleeping && isNight(clock.hour)) {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             dc.clear();
             drawTime(dc, cx, cy, clock, Graphics.COLOR_WHITE, Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
             drawAlarms(dc, cx, height, Graphics.COLOR_WHITE);
-            drawDateOnly(dc, cx, height, Graphics.COLOR_WHITE);
+            drawDateOnly(dc, cx, 30, Graphics.COLOR_WHITE);
             return;
         }
 
@@ -384,16 +384,16 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         dc.drawText(cx + offset, y, Graphics.FONT_NUMBER_THAI_HOT, text.substring(1, 2) as String, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    private function drawDateOnly(dc as Dc, cx as Number, height as Number, dateColor as Number) as Void {
+    private function drawDateOnly(dc as Dc, cx as Number, y as Number, dateColor as Number) as Void {
         var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
         var dayIdx = (now.day_of_week - 1) % 7;
         var dateStr = Lang.format("$1$ $2$", [WatchUi.loadResource(DAY_IDS[dayIdx]) as String, now.day.format("%d")]);
 
         dc.setColor(dateColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, height - 30, Graphics.FONT_SMALL, dateStr, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, y, Graphics.FONT_SMALL, dateStr, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    // Alarm clock icon and number of alarms, in the row used by the seconds during the day.
+    // Alarm clock icon and alarm time (or number of alarms), below the time.
     // Connect IQ only exposes how many alarms are set, not their time: the time comes from the
     // app settings, and is shown only while at least one alarm is on.
     private function drawAlarms(dc as Dc, cx as Number, height as Number, color as Number) as Void {
@@ -410,7 +410,7 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         }
 
         var font = Graphics.FONT_XTINY;
-        var y = height - 48;
+        var y = height - 44;
         var iconW = 16;
         var gap = 4;
         var left = cx - ((iconW + gap + dc.getTextWidthInPixels(text, font)) / 2);
@@ -437,7 +437,7 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
             dc.drawText(cx, height - 48, Graphics.FONT_XTINY, clock.sec.format("%02d"), Graphics.TEXT_JUSTIFY_CENTER);
         }
 
-        drawDateOnly(dc, cx, height, _mutedColor);
+        drawDateOnly(dc, cx, height - 30, _mutedColor);
     }
 
     private function getWeeklyRunKm() as Float {
