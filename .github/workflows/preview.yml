@@ -22,7 +22,7 @@ jobs:
           - id: g5
             args: 'night_it:new:0 night_alarm_it:new:0'
           - id: g9
-            args: 'night_many_it:new:0 dawn:new:5'
+            args: 'night_alarm:new:0 night_many_it:new:0 dawn:new:5'
           - id: g6
             args: 'day:new:0 wide:new:5'
           - id: g7
