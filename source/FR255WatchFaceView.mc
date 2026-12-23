@@ -155,6 +155,9 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         var stepGoal = (info.stepGoal != null && (info.stepGoal as Number) > 0) ? (info.stepGoal as Number) : 8000;
         var stepRatio = clampRatio(steps.toFloat() / stepGoal.toFloat());
 
+        // Distance covered today, reported by the watch in centimeters
+        var walkedKm = (info.distance != null) ? ((info.distance as Number) / 100000.0f) : 0.0f;
+
         var weeklyRunKm = getWeeklyRunKm();
         var runRatio = clampRatio(weeklyRunKm / _weeklyGoalKm.toFloat());
 
@@ -167,7 +170,7 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         drawTime(dc, cx, cy, clock, _fgColor, _accentColor, _bgColor);
 
         // 3. Left progress bar (Steps) & Right progress bar (Weekly Run Km / goal), flush with bezel
-        drawSideProgressBars(dc, cx, cy, (width / 2) - 4, stepRatio, runRatio, steps, weeklyRunKm);
+        drawSideProgressBars(dc, cx, cy, (width / 2) - 4, stepRatio, runRatio, walkedKm, weeklyRunKm);
 
         // 4. Heart with HR inside, pulsing while the watch is being looked at
         var heartY = _showMotto ? 40 : 32;
@@ -244,7 +247,7 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         }
     }
 
-    private function drawSideProgressBars(dc as Dc, cx as Number, cy as Number, radius as Number, stepRatio as Float, runRatio as Float, steps as Number, weeklyKm as Float) as Void {
+    private function drawSideProgressBars(dc as Dc, cx as Number, cy as Number, radius as Number, stepRatio as Float, runRatio as Float, walkedKm as Float, weeklyKm as Float) as Void {
         dc.setPenWidth(8);
 
         // Left arc: 152 deg to 208 deg (56 deg sweep, bottom to top)
@@ -269,9 +272,9 @@ class FR255WatchFaceView extends WatchUi.WatchFace {
         }
 
         // Compact side labels + icons below
-        var stepsText = (steps >= 1000) ? ((steps.toFloat() / 1000.0f).format("%.1f") + "k") : steps.toString();
+        var walkedText = walkedKm.format("%.1f") + "km";
         dc.setColor(_mutedColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(34, cy - 14, Graphics.FONT_XTINY, stepsText, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(34, cy - 14, Graphics.FONT_XTINY, walkedText, Graphics.TEXT_JUSTIFY_CENTER);
         drawFootprintsIcon(dc, 34, cy + 14);
 
         var kmText = weeklyKm.format("%.1f") + "km";
